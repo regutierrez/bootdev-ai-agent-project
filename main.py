@@ -1,6 +1,8 @@
 import argparse
 import os
 from typing import Callable, cast
+import sys
+from config import MAX_ITERS
 
 from dotenv import load_dotenv
 from google import genai
@@ -30,12 +32,23 @@ def main() -> None:
     if verbose:
         print(f"User prompt: {user_prompt}\n")
 
-    generate_content(client, messages, verbose)
+    for _ in range(MAX_ITERS):
+        try:
+            final_response = generate_content(client, messages, verbose)
+            if final_response:
+                print("Final response:")
+                print(final_response)
+                return
+        except Exception as e:
+            raise Exception(f"Error generating content: {e}")
+
+    print(f"Max iterations ({MAX_ITERS}) reached")
+    sys.exit(1)
 
 
 def generate_content(
     client: genai.Client, messages: list[types.Content], verbose: bool
-) -> None:
+) -> str | None:
     generate_content_fn = cast(
         Callable[..., types.GenerateContentResponse],
         getattr(client.models, "generate_content"),
@@ -47,6 +60,12 @@ def generate_content(
             tools=[available_functions], system_instruction=system_prompt
         ),
     )
+    if response.candidates:
+        for r in response.candidates:
+            if not r.content:
+                continue
+            messages.append(r.content)
+
     if not response.usage_metadata:
         raise RuntimeError("Gemini API response appears to be malformed")
 
@@ -55,9 +74,7 @@ def generate_content(
         print("Response tokens:", response.usage_metadata.candidates_token_count)
 
     if not response.function_calls:
-        print("Response:")
-        print(response.text)
-        return
+        return response.text
 
     function_responses: list[types.Part] = []
     for function_call in response.function_calls:
@@ -71,6 +88,8 @@ def generate_content(
         if verbose:
             print(f"-> {result.parts[0].function_response.response}")
         function_responses.append(result.parts[0])
+
+    messages.append((types.Content(role="user", parts=function_responses)))
 
 
 if __name__ == "__main__":
