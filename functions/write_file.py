@@ -3,7 +3,7 @@ import os
 from google.genai import types
 
 
-def write_file(working_directory, file_path, content):
+def write_file(working_directory: str, file_path: str, content: str) -> str:
     try:
         abs_working_dir = os.path.abspath(working_directory)
         abs_file_path = os.path.normpath(os.path.join(abs_working_dir, file_path))
@@ -13,7 +13,7 @@ def write_file(working_directory, file_path, content):
             return f'Error: Cannot write to "{file_path}" as it is a directory'
         os.makedirs(os.path.dirname(abs_file_path), exist_ok=True)
         with open(abs_file_path, "w") as f:
-            f.write(content)
+            _ = f.write(content)
         return (
             f'Successfully wrote to "{file_path}" ({len(content)} characters written)'
         )

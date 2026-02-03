@@ -1,3 +1,5 @@
+from typing import Callable, cast
+
 from google.genai import types
 
 from config import WORKING_DIR
@@ -23,13 +25,15 @@ function_map = {
 }
 
 
-def call_function(function_call, verbose=False):
+def call_function(
+    function_call: types.FunctionCall, verbose: bool = False
+) -> types.Content:
     if verbose:
         print(f" - Calling function: {function_call.name}({function_call.args})")
     else:
         print(f" - Calling function: {function_call.name}")
 
-    function_name = function_call.name or ""
+    function_name: str = function_call.name or ""
     if function_name not in function_map:
         return types.Content(
             role="tool",
@@ -43,7 +47,9 @@ def call_function(function_call, verbose=False):
 
     args = dict(function_call.args) if function_call.args else {}
     args["working_directory"] = WORKING_DIR
-    result = function_map[function_name](**args)
+    typed_args = cast(dict[str, str | list[str] | None], args)
+    function = cast(Callable[..., str], function_map[function_name])
+    result = function(**typed_args)
 
     return types.Content(
         role="tool",

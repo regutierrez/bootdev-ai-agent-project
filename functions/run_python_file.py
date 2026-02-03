@@ -4,7 +4,9 @@ import subprocess
 from google.genai import types
 
 
-def run_python_file(working_directory, file_path, args=None):
+def run_python_file(
+    working_directory: str, file_path: str, args: list[str] | None = None
+) -> str:
     try:
         abs_working_dir = os.path.abspath(working_directory)
         abs_file_path = os.path.normpath(os.path.join(abs_working_dir, file_path))
@@ -14,7 +16,7 @@ def run_python_file(working_directory, file_path, args=None):
             return f'Error: "{file_path}" does not exist or is not a regular file'
         if not abs_file_path.endswith(".py"):
             return f'Error: "{file_path}" is not a Python file'
-        command = ["python", abs_file_path]
+        command: list[str] = ["python", abs_file_path]
         if args:
             command.extend(args)
         result = subprocess.run(
@@ -24,7 +26,7 @@ def run_python_file(working_directory, file_path, args=None):
             text=True,
             timeout=30,
         )
-        output = []
+        output: list[str] = []
         if result.returncode != 0:
             output.append(f"Process exited with code {result.returncode}")
         if not result.stdout and not result.stderr:

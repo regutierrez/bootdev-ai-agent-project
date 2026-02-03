@@ -1,10 +1,14 @@
 import unittest
+from typing import override
 
 from pkg.calculator import Calculator
 
 
 class TestCalculator(unittest.TestCase):
-    def setUp(self):
+    calculator: Calculator = Calculator()
+
+    @override
+    def setUp(self) -> None:
         self.calculator = Calculator()
 
     def test_addition(self):
@@ -37,12 +41,12 @@ class TestCalculator(unittest.TestCase):
 
     def test_invalid_operator(self):
         with self.assertRaises(ValueError):
-            self.calculator.evaluate("$ 3 5")
+            _ = self.calculator.evaluate("$ 3 5")
 
     def test_not_enough_operands(self):
         with self.assertRaises(ValueError):
-            self.calculator.evaluate("+ 3")
+            _ = self.calculator.evaluate("+ 3")
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

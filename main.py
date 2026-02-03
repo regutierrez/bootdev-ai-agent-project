@@ -1,5 +1,6 @@
 import argparse
 import os
+from typing import Callable, cast
 
 from dotenv import load_dotenv
 from google import genai
@@ -9,27 +10,37 @@ from call_function import available_functions, call_function
 from prompts import system_prompt
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="AI Code Assistant")
-    parser.add_argument("user_prompt", type=str, help="Prompt to send to Gemini")
-    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
+    _ = parser.add_argument("user_prompt", type=str, help="Prompt to send to Gemini")
+    _ = parser.add_argument(
+        "--verbose", action="store_true", help="Enable verbose output"
+    )
     args = parser.parse_args()
+    user_prompt = cast(str, args.user_prompt)
+    verbose = cast(bool, args.verbose)
 
-    load_dotenv()
+    _ = load_dotenv()
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY environment variable not set")
 
     client = genai.Client(api_key=api_key)
-    messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
-    if args.verbose:
-        print(f"User prompt: {args.user_prompt}\n")
+    messages = [types.Content(role="user", parts=[types.Part(text=user_prompt)])]
+    if verbose:
+        print(f"User prompt: {user_prompt}\n")
 
-    generate_content(client, messages, args.verbose)
+    generate_content(client, messages, verbose)
 
 
-def generate_content(client, messages, verbose):
-    response = client.models.generate_content(
+def generate_content(
+    client: genai.Client, messages: list[types.Content], verbose: bool
+) -> None:
+    generate_content_fn = cast(
+        Callable[..., types.GenerateContentResponse],
+        getattr(client.models, "generate_content"),
+    )
+    response = generate_content_fn(
         model="gemini-2.5-flash",
         contents=messages,
         config=types.GenerateContentConfig(
@@ -48,7 +59,7 @@ def generate_content(client, messages, verbose):
         print(response.text)
         return
 
-    function_responses = []
+    function_responses: list[types.Part] = []
     for function_call in response.function_calls:
         result = call_function(function_call, verbose)
         if (

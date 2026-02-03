@@ -3,7 +3,7 @@ import os
 from google.genai import types
 
 
-def get_files_info(working_directory, directory="."):
+def get_files_info(working_directory: str, directory: str = ".") -> str:
     try:
         abs_working_dir = os.path.abspath(working_directory)
         target_dir = os.path.normpath(os.path.join(abs_working_dir, directory))
@@ -11,7 +11,7 @@ def get_files_info(working_directory, directory="."):
             return f'Error: Cannot list "{directory}" as it is outside the permitted working directory'
         if not os.path.isdir(target_dir):
             return f'Error: "{directory}" is not a directory'
-        files_info = []
+        files_info: list[str] = []
         for filename in os.listdir(target_dir):
             filepath = os.path.join(target_dir, filename)
             is_dir = os.path.isdir(filepath)
